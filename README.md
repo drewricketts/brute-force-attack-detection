@@ -114,30 +114,6 @@ success
 
 Accounts that receive only a single failed attempt before a later successful logon fall below this rule's 3-failure threshold and would not trigger an alert on their own. That is a real limitation of a per-account threshold: a true password spray (one attempt against many accounts) can stay under it on every account while still being obvious in aggregate.
 
-### Proposed improvement: distinct-account spray detection
-
-After the lab run I wrote a second query that looks at the pattern from the other direction: one source IP failing against many **distinct** accounts in a short window. It is saved in [`detections/password-spray-distinct-accounts.kql`](detections/password-spray-distinct-accounts.kql), clearly marked as proposed and not yet deployed or tested, so the deployed rule above remains the one that produced the incident in this write-up. The deployed query is saved in [`detections/brute-force-failed-then-success.kql`](detections/brute-force-failed-then-success.kql).
-
-```kusto
-let timeframe = 1h;
-SecurityEvent
-| where TimeGenerated > ago(timeframe)
-| where EventID == 4625
-| summarize FailedCount = count(),
-            DistinctAccounts = dcount(TargetUserName),
-            Accounts = make_set(TargetUserName, 20),
-            FirstFailure = min(TimeGenerated),
-            LastFailure = max(TimeGenerated)
-    by IpAddress
-| where DistinctAccounts >= 5 and FailedCount >= 5
-| project IpAddress, DistinctAccounts, FailedCount, Accounts,
-          FirstFailure, LastFailure
-```
-
-In production I would tune those thresholds to the environment, add alert suppression so an hourly rule with a long lookback does not re-fire on the same activity, and pair detection with prevention: MFA, account lockout policy, and removing direct RDP exposure in favor of a VPN, Azure Bastion, or just-in-time access.
-
----
-
 ## 5. Incident Investigation and Response
 
 The rule fired correctly, generating a High-severity incident. Investigation included:
@@ -168,7 +144,7 @@ The rule fired correctly, generating a High-severity incident. Investigation inc
 ## Repository Structure
 
 - `README.md` — this write-up
-- `detections/` — the deployed KQL rule and the proposed password-spray improvement
+- `detections/` — the deployed KQL analytics rule
 - `screenshots/` — redacted evidence for each stage of the lab
 
 ## Tools Used
