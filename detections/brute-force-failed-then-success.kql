@@ -1,0 +1,20 @@
+// Deployed in the lab: repeated failed logons for one account from one IP,
+// followed by a successful logon for that account from the same IP.
+// MITRE ATT&CK: T1110 (Brute Force)
+let timeframe = 24h;
+let failed = SecurityEvent
+    | where EventID == 4625
+    | where TimeGenerated > ago(timeframe)
+    | summarize FailedCount = count(),
+                FirstFailure = min(TimeGenerated),
+                LastFailure = max(TimeGenerated)
+        by IpAddress, TargetUserName
+    | where FailedCount >= 3;
+let success = SecurityEvent
+    | where EventID == 4624
+    | where TimeGenerated > ago(timeframe);
+success
+| join kind=inner failed on IpAddress, TargetUserName
+| where TimeGenerated > FirstFailure
+| project TimeGenerated, TargetUserName, IpAddress, FailedCount,
+          FirstFailure, LastFailure, LogonType
