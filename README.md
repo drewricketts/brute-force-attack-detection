@@ -25,13 +25,6 @@ The goal was to go beyond installing a SIEM and watching logs arrive — to actu
 | Network control | NSG inbound rule scoped to a single source IP (`/32`), default-deny otherwise |
 | Cost control | Azure budget with 50%/80%/100% alerts; Log Analytics daily ingestion cap |
 
-```mermaid
-flowchart LR
-    A[Kali Linux<br/>THC-Hydra] -->|RDP 3389<br/>NSG: single source IP /32| B[Windows Server 2022<br/>victim VM in Azure]
-    B -->|Windows Security events<br/>Azure Monitor Agent + DCR| C[Log Analytics<br/>SecurityEvent table]
-    C --> D[Microsoft Sentinel<br/>custom KQL analytics rule]
-    D --> E[High-severity incident<br/>triage, classify, close]
-```
 
 ![Resource group overview](screenshots/01-resource-group.png)
 
